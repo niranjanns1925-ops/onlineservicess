@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy-50: #f0f4f8;
+  --color-navy-100: #d9e2ec;
+  --color-navy-200: #bcccdc;
+  --color-navy-300: #9fb3c8;
+  --color-navy-400: #829ab1;
+  --color-navy-500: #627d98;
+  --color-navy-600: #486581;
+  --color-navy-700: #334e68;
+  --color-navy-800: #243b53;
+  --color-navy-900: #002147;
+  --color-navy-950: #001a38;
+
+  --color-gold-50: #fffbeb;
+  --color-gold-100: #fef3c7;
+  --color-gold-200: #fde68a;
+  --color-gold-300: #fcd34d;
+  --color-gold-400: #c5a059;
+  --color-gold-500: #b08d4a;
+  --color-gold-600: #9c7a3b;
+  --color-gold-700: #88672c;
+  --color-gold-800: #74541d;
+  --color-gold-900: #60410e;
+
+  --color-slate-50: #f8f9fa;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+@layer base {
+  :root {
+    --bg-main: #f8f9fa;
+    --text-main: #002147;
+    --card-bg: #ffffff;
+    --border-main: #e2e8f0;
+  }
+
+  .dark {
+    --bg-main: #001a38;
+    --text-main: #f8f9fa;
+    --card-bg: #002147;
+    --border-main: #243b53;
+  }
+
+  body {
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    @apply antialiased transition-colors duration-300;
+  }
+}

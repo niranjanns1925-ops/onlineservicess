@@ -1,0 +1,138 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Default Deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      // Bootstrapped admin check + Role check (requires DB read)
+      return isSignedIn() && (
+        (request.auth.token.email == 'niranjanns1925@gmail.com' && request.auth.token.email_verified == true) ||
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'super_admin']
+      );
+    }
+    
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Blueprints ---
+    
+    function isValidUser(data) {
+      return data.keys().hasAll(['full_name', 'email', 'role'])
+        && data.full_name is string && data.full_name.size() > 0 && data.full_name.size() <= 100
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 100
+        && data.role in ['user', 'admin', 'super_admin'];
+    }
+
+    function isValidService(data) {
+      return data.keys().hasAll(['service_name', 'service_slug'])
+        && data.service_name is string && data.service_name.size() > 0 && data.service_name.size() <= 200
+        && data.service_slug is string && data.service_slug.size() <= 100;
+    }
+
+    function isValidApplication(data) {
+      return data.keys().hasAll(['application_number', 'user_id', 'status', 'service_id'])
+        && data.application_number is string && data.application_number.size() > 0 && data.application_number.size() <= 50
+        && data.user_id == request.auth.uid
+        && data.status in ['submitted', 'under_review', 'need_more_documents', 'accepted', 'rejected', 'completed']
+        && data.service_id is string && data.service_id.size() <= 100;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['admin_id', 'action_type', 'timestamp'])
+        && data.admin_id == request.auth.uid
+        && data.action_type is string && data.action_type.size() <= 100
+        && data.timestamp == request.time;
+    }
+
+    // --- Collection Routes ---
+
+    // Users
+    match /users/{userId} {
+      allow get: if isOwner(userId) || isAdmin();
+      allow list: if isAdmin();
+      
+      allow create: if isOwner(userId) && isValidUser(incoming())
+        && incoming().keys().size() <= 15; // Prevent massive shadow documents
+
+      allow update: if (
+        // User Action: Update Profile
+        isOwner(userId) && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['full_name', 'mobile', 'district', 'taluk', 'address', 'preferred_language', 'updated_at'])
+          && incoming().role == existing().role // Prevent self-elevation
+          && incoming().updated_at == request.time
+        )
+      ) || (
+        // Admin Action: Management
+        isAdmin() && (
+          incoming().diff(existing()).affectedKeys().hasAny(['role', 'is_active', 'updated_at'])
+          && incoming().updated_at == request.time
+        )
+      );
+    }
+
+    // Services
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidService(incoming());
+    }
+
+    // Applications
+    match /applications/{appId} {
+      allow get: if isSignedIn() && (existing().user_id == request.auth.uid || isAdmin());
+      // For list queries, the rule must evaluate resource.data to prevent scraping
+      allow list: if isSignedIn() && (resource.data.user_id == request.auth.uid || isAdmin());
+      
+      allow create: if isSignedIn() && isValidApplication(incoming())
+        && incoming().submitted_at == request.time;
+
+      allow update: if (
+        // Admin Action: Change Status
+        isAdmin() && (
+          incoming().diff(existing()).affectedKeys().hasAny(['status', 'admin_remarks', 'updated_at'])
+          && incoming().user_id == existing().user_id // Immutable owner
+          && incoming().updated_at == request.time
+          // Prevent changes if already completed, unless admin
+          && (existing().status != 'completed' || isAdmin()) 
+        )
+      ) || (
+        // User Action: Resubmit with more docs
+        isOwner(existing().user_id) && (
+          existing().status == 'need_more_documents'
+          && incoming().status == 'submitted'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['applicant_details', 'status', 'updated_at', 'user_remarks'])
+          && incoming().updated_at == request.time
+        )
+      );
+      
+      allow delete: if isAdmin();
+    }
+
+    // Audit Logs
+    match /audit_logs/{logId} {
+      allow read: if isAdmin();
+      allow create: if isAdmin() && isValidAuditLog(incoming());
+      allow update, delete: if false; // Immutable audit trail
+    }
+  }
+}

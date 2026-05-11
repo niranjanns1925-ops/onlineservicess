@@ -1,0 +1,15 @@
+{
+  "name": "Tamil Nadu Service Portal",
+  "description": "Secure, bilingual (Tamil/English) private service assistance platform for Tamil Nadu residents to apply for certificates and track status.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "Google OAuth Login",
+    "Document Upload",
+    "Status Tracking",
+    "Admin Review Workflow",
+    "Data Export"
+  ]
+}

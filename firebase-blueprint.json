@@ -1,0 +1,75 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile information",
+      "type": "object",
+      "properties": {
+        "full_name": { "type": "string" },
+        "email": { "type": "string" },
+        "mobile": { "type": "string" },
+        "district": { "type": "string" },
+        "taluk": { "type": "string" },
+        "address": { "type": "string" },
+        "preferred_language": { "type": "string", "enum": ["en", "ta"] },
+        "google_id": { "type": "string" },
+        "role": { "type": "string", "enum": ["user", "admin", "super_admin"] },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["full_name", "email", "role"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "Available government services",
+      "type": "object",
+      "properties": {
+        "service_name": { "type": "string" },
+        "service_slug": { "type": "string" },
+        "description": { "type": "string" },
+        "required_documents": { "type": "array", "items": { "type": "string" } },
+        "estimated_time": { "type": "string" },
+        "fee": { "type": "number" },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Application": {
+      "title": "Application",
+      "description": "User service application",
+      "type": "object",
+      "properties": {
+        "application_number": { "type": "string" },
+        "user_id": { "type": "string" },
+        "service_id": { "type": "string" },
+        "status": { "type": "string", "enum": ["submitted", "under_review", "need_more_documents", "accepted", "rejected", "completed"] },
+        "applicant_details": { "type": "object" },
+        "user_remarks": { "type": "string" },
+        "admin_remarks": { "type": "string" },
+        "submitted_at": { "type": "string", "format": "date-time" },
+        "updated_at": { "type": "string", "format": "date-time" }
+      }
+    },
+    "AuditLog": {
+      "title": "Audit Log",
+      "description": "System audit record",
+      "type": "object",
+      "properties": {
+        "admin_id": { "type": "string" },
+        "admin_name": { "type": "string" },
+        "action_type": { "type": "string" },
+        "target_id": { "type": "string" },
+        "details": { "type": "string" },
+        "ip_address": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "users": { "schema": "User", "description": "Collection of users" },
+    "services": { "schema": "Service", "description": "Collection of services" },
+    "applications": { "schema": "Application", "description": "Collection of service applications" },
+    "audit_logs": { "schema": "AuditLog", "description": "Collection of system audit logs" }
+  }
+}
